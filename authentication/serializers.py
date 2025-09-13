@@ -1,0 +1,53 @@
+from .models import User
+from rest_framework import serializers
+from phonenumber_field.serializerfields import PhoneNumberField
+
+
+
+class UserCreationSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(max_length=25)
+    email = serializers.EmailField(max_length=80)
+    phone_number = PhoneNumberField(allow_null=False, allow_blank = False)
+    password = serializers.CharField(min_length= 8, write_only=True)
+
+    class Meta:
+        model = User
+        fields = ['username', 'email','phone_number','password']
+
+# Donc, cette fonction vérifie si le nom d’utilisateur
+#  existe déjà dans la base de données ✅.  
+# si les information existe deja il enc=verra un
+#  messages prouvant que soit le username ou etcc s'y trouve deja
+    def validate(self,attrs):
+        username_exists = User.objects.filter(username=attrs['username']).exists()
+
+
+        if username_exists:
+            raise serializers.ValidationError(detail="User with this username exists")
+        
+        email_exists= User.objects.filter(username= attrs['email']).exists()
+
+        if email_exists:
+            raise serializers.ValidationError(detail="User with this email exists")
+        
+        phone_number_exists=User.objects.filter(username= attrs['phone_number']).exists()
+
+        if phone_number_exists:
+            raise serializers.ValidationError(detail="User with this phonenumber  exists")
+        
+        return super().validate(attrs)
+        
+
+
+def create(self, validated_data):
+    user = User.objects.create(
+        username= validated_data['username'],
+        email= validated_data['email'],
+        phon_number= validated_data['phone_number']
+    )
+    # ici nous prenos le mot de passe en lui passant
+    #  set pour qu'il puisse etre hacher 
+    user.set_password(validated_data['password'])
+    user.save()
+
+    return 
